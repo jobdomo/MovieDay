@@ -245,70 +245,67 @@ function HeroSection() {
 
 function SideStatsCards() {
   return (
-    <div className="bg-[#E4E4E6] border rounded-2xl p-3 md:p-6 h-full">
-      <div className="flex flex-col gap-4 w-full h-full">
+    /* h-full keeps the outer gray card matching the hero section height */
+    <div className="bg-[#E4E4E6] border rounded-2xl p-3 md:p-5 h-full flex flex-col justify-start gap-3 md:gap-4 w-full">
+      
+      {/* 1. TOP CARD: Movies Watched (Green Card) */}
+      <div className="bg-gradient-to-b from-[#004826] to-[#009951] text-white rounded-xl md:rounded-2xl p-5 md:p-6 flex flex-col justify-between shadow-sm relative overflow-hidden">
         
-        {/* 1. TOP CARD: Movies Watched (Green Card) */}
-        <div className="bg-gradient-to-b from-[#004826] to-[#009951] text-white rounded-2xl p-6 flex flex-col justify-between shadow-sm relative overflow-hidden flex-1">
-          
-          {/* Card Header: Label & Arrow Button */}
-          <div className="flex items-start justify-between">
-            <h3 className="text-xl font-medium leading-snug max-w-[160px]">
-              Movies watched this month
-            </h3>
-            <button className="bg-white/20 hover:bg-white/30 text-white p-2 rounded-full transition flex items-center justify-center">
-              {/* Up Arrow Icon */}
-              <svg 
-                className="w-5 h-5 text-black stroke-[3]" 
-                fill="none" 
-                viewBox="0 0 24 24" 
-                stroke="currentColor"
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
-              </svg>
-            </button>
-          </div>
+        {/* Card Header: Label & Arrow Button */}
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="text-base md:text-lg font-medium leading-snug max-w-[160px]">
+            Movies watched this month
+          </h3>
+          <button className="bg-white/20 hover:bg-white/30 text-white p-2 rounded-full transition flex items-center justify-center shrink-0">
+            <svg 
+              className="w-4 h-4 md:w-5 md:h-5 text-black stroke-[3]" 
+              fill="none" 
+              viewBox="0 0 24 24" 
+              stroke="currentColor"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
+            </svg>
+          </button>
+        </div>
 
-          {/* Card Body: Big Stat & Helper Text */}
-          <div className="mt-4">
-            <span className="text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-semibold tracking-tight">11</span>
-            <p className="text-sm text-emerald-100 font-normal mt-2 leading-tight">
-              that's 3 movies more than last month!
-            </p>
+        {/* Card Body: Big Stat & Helper Text */}
+        <div className="mt-3 md:mt-4">
+          <span className="text-3xl md:text-5xl font-semibold tracking-tight">11</span>
+          <p className="text-xs md:text-sm text-emerald-100 font-normal mt-1 leading-tight">
+            that's 3 movies more than last month!
+          </p>
+        </div>
+      </div>
+
+      {/* 2. BOTTOM CARD: Hot Streak (White Card) */}
+      <div className="bg-white text-slate-900 rounded-xl md:rounded-2xl p-5 md:p-6 flex flex-col justify-between border border-slate-100">
+        
+        {/* Card Header: Label & Flame Icon Badge */}
+        <div className="flex items-center justify-between">
+          <h3 className="text-base md:text-lg font-medium text-slate-900">
+            Hot Streak
+          </h3>
+          
+          <div className="w-8 h-8 md:w-9 md:h-9 rounded-full border border-[#009951] flex items-center justify-center text-[#009951] shrink-0">
+            <svg className="w-4 h-4 md:w-5 md:h-5 fill-current" viewBox="0 0 24 24">
+              <path d="M12.25 2c.41 0 .75.34.75.75 0 2.22 1.34 3.73 2.76 4.88 1.43 1.15 2.99 2.5 2.99 4.87 0 3.59-2.91 6.5-6.5 6.5s-6.5-2.91-6.5-6.5c0-3.68 2.37-6.23 4.29-8.08.79-.76 1.46-1.4 1.83-2.09.2-.38.38-.85.38-1.33 0-.41.34-.75.75-.75z" />
+            </svg>
           </div>
         </div>
 
-        {/* 2. BOTTOM CARD: Hot Streak (White Card) */}
-        <div className="bg-white text-slate-900 rounded-2xl p-6 flex flex-col justify-between border border-slate-100 flex-1">
-          
-          {/* Card Header: Label & Flame Icon Badge */}
-          <div className="flex items-center justify-between">
-            <h3 className="text-xl font-medium text-slate-900">
-              Hot Streak
-            </h3>
-            
-            {/* Flame Icon Circle */}
-            <div className="size-9 rounded-full border border-[#009951] flex items-center justify-center text-[#009951]">
-              <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
-                <path d="M12.25 2c.41 0 .75.34.75.75 0 2.22 1.34 3.73 2.76 4.88 1.43 1.15 2.99 2.5 2.99 4.87 0 3.59-2.91 6.5-6.5 6.5s-6.5-2.91-6.5-6.5c0-3.68 2.37-6.23 4.29-8.08.79-.76 1.46-1.4 1.83-2.09.2-.38.38-.85.38-1.33 0-.41.34-.75.75-.75z" />
-              </svg>
-            </div>
+        {/* Card Body: Big Stat & Encouragement */}
+        <div className="mt-3 md:mt-4">
+          <div className="flex items-baseline gap-1.5">
+            <span className="text-3xl md:text-5xl font-semibold text-[#009951] tracking-tight">10</span>
+            <span className="text-xs md:text-sm font-medium text-[#009951]">days</span>
           </div>
-
-          {/* Card Body: Big Stat & Encouragement */}
-          <div className="mt-4">
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-semibold text-[#009951] tracking-tight">10</span>
-              <span className="text-sm font-medium text-[#009951]">days</span>
-            </div>
-            <p className="text-sm text-slate-500 font-normal mt-2">
-              Keep it up!
-            </p>
-          </div>
-
+          <p className="text-xs md:text-sm text-slate-500 font-normal mt-1">
+            Keep it up!
+          </p>
         </div>
 
       </div>
+
     </div>
   );
 }
@@ -317,7 +314,7 @@ export default function Home() {
   return (
     <>
       <style dangerouslySetInnerHTML={{ __html: animationStyles }} />
-      <main>
+      <main className="p-4 md:p-6 2xl:p-8 max-w-[1920px] mx-auto w-full min-h-screen">
         <TopCardsSection />
         <HeroSection />
       </main>

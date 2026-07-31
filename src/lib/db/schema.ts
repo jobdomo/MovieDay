@@ -1,0 +1,84 @@
+import {
+  pgTable,
+  text,
+  integer,
+  timestamp,
+  primaryKey,
+  uuid,
+  date,
+} from 'drizzle-orm/pg-core';
+import type { AdapterAccountType } from '@auth/core/adapters';
+
+// ==========================================
+// 1. AUTH.JS TABLES
+// ==========================================
+
+export const users = pgTable('users', {
+  id: text('id')
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  name: text('name'),
+  email: text('email').unique(),
+  emailVerified: timestamp('emailVerified', { mode: 'date' }),
+  image: text('image'),
+  currentStreak: integer('current_streak').default(0).notNull(),
+  createdAt: timestamp('created_at', { mode: 'date' }).defaultNow().notNull(),
+});
+
+export const accounts = pgTable(
+  'accounts',
+  {
+    userId: text('userId')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    type: text('type').$type<AdapterAccountType>().notNull(),
+    provider: text('provider').notNull(),
+    providerAccountId: text('providerAccountId').notNull(),
+    refresh_token: text('refresh_token'),
+    access_token: text('access_token'),
+    expires_at: integer('expires_at'),
+    token_type: text('token_type'),
+    scope: text('scope'),
+    id_token: text('id_token'),
+    session_state: text('session_state'),
+  },
+  (account) => [
+    primaryKey({
+      columns: [account.provider, account.providerAccountId],
+    }),
+  ]
+);
+
+export const sessions = pgTable('sessions', {
+  sessionToken: text('sessionToken').primaryKey(),
+  userId: text('userId')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  expires: timestamp('expires', { mode: 'date' }).notNull(),
+});
+
+// ==========================================
+// 2. MOVIEDAY APPLICATION TABLES
+// ==========================================
+
+export const watchedMovies = pgTable('watched_movies', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  userId: text('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  tmdbMovieId: integer('tmdb_movie_id').notNull(),
+  movieTitle: text('movie_title').notNull(),
+  posterPath: text('poster_path'),
+  rating: integer('rating'), // 1 to 5 stars
+  reviewNotes: text('review_notes'),
+  watchedAt: timestamp('watched_at', { mode: 'date' }).defaultNow().notNull(),
+});
+
+export const dailyDrops = pgTable('daily_drops', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  dropDate: date('drop_date', { mode: 'string' }).notNull().unique(), // e.g., '2026-07-30'
+  tmdbMovieId: integer('tmdb_movie_id').notNull(),
+  title: text('title').notNull(),
+  backdropPath: text('backdrop_path'),
+  createdAt: timestamp('created_at', { mode: 'date' }).defaultNow().notNull(),
+});

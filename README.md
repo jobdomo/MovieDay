@@ -1,36 +1,142 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# MovieDay
 
-## Getting Started
+A modern movie discovery application built with Next.js, React, TypeScript, and Tailwind CSS. Search for movies, view details, and discover where to watch them with real-time streaming provider information powered by the TMDB API.
 
-First, run the development server:
+## 🚀 Tech Stack
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- **Frontend Framework**: [Next.js 16+](https://nextjs.org/) - React framework with App Router
+- **Language**: [TypeScript](https://www.typescriptlang.org/) - Type-safe JavaScript
+- **Styling**: [Tailwind CSS](https://tailwindcss.com/) - Utility-first CSS framework
+- **Icons**: [Lucide React](https://lucide.dev/) - Beautiful, consistent icons
+- **API**: [TMDB API](https://www.themoviedb.org/settings/api) - Movie data source
+- **Database**: [Upstash Redis](https://upstash.com/) - Serverless Redis for caching
+- **HTTP Client**: [Axios](https://axios-http.com/) - Promise-based HTTP client
+- **Deployment**: [Vercel](https://vercel.com/) - Next.js native hosting
+
+## 📁 Project Structure
+
+```
+movieday/
+├── .github/
+│   └── copilot-instructions.md    # GitHub Copilot customization
+├── src/
+│   ├── app/                        # Next.js App Router
+│   │   ├── page.tsx               # Home page
+│   │   ├── layout.tsx             # Root layout
+│   │   └── globals.css            # Global styles
+│   ├── components/                # React components
+│   │   ├── ui/                    # Reusable UI components
+│   │   └── movie/                 # Movie-specific components
+│   │       └── MovieCard.tsx      # Movie card component
+│   └── lib/                       # Utility functions
+│       ├── api/
+│       │   └── tmdb.ts           # TMDB API client
+│       ├── redis/
+│       │   └── client.ts         # Redis cache client
+│       └── constants.ts          # App constants
+├── public/                        # Static assets
+├── .env.example                  # Environment variables template
+├── next.config.js               # Next.js configuration
+├── tailwind.config.ts           # Tailwind CSS configuration
+├── tsconfig.json                # TypeScript configuration
+├── package.json                 # Project dependencies
+└── README.md                    # This file
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 🛠️ Installation
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Prerequisites
+- Node.js 18+ or higher
+- npm 9+ or yarn 4+
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Setup
 
-## Learn More
+1. **Install dependencies**
+   ```bash
+   npm install
+   ```
 
-To learn more about Next.js, take a look at the following resources:
+2. **Set up environment variables**
+   ```bash
+   # Copy the example file
+   cp .env.example .env.local
+   ```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+3. **Get API Credentials**
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+   - **TMDB API Key**:
+     1. Visit [The Movie Database (TMDB)](https://www.themoviedb.org/settings/api)
+     2. Create an account or login
+     3. Request an API key
+     4. Copy your API key to `NEXT_PUBLIC_TMDB_API_KEY` in `.env.local`
 
-## Deploy on Vercel
+   - **Upstash Redis**:
+     1. Visit [Upstash Console](https://console.upstash.com/)
+     2. Create a new Redis database
+     3. Copy the `REST URL` and `REST TOKEN`
+     4. Add them to `.env.local`
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## 🎯 Quick Start
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Development Server
+```bash
+npm run dev
+```
+Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+### Build for Production
+```bash
+npm run build
+```
+
+### Start Production Server
+```bash
+npm run build
+npm start
+```
+
+### Lint Code
+```bash
+npm run lint
+```
+
+## 📚 Features
+
+### Core Features (Ready to Implement)
+- ✅ **Movie Search** - Search for movies by title
+- ✅ **Movie Details** - View ratings, synopsis, and metadata
+- ✅ **Streaming Providers** - Show where to watch movies
+- ✅ **Redis Caching** - Improve performance
+- ✅ **Responsive Design** - Works on all devices
+- ✅ **TypeScript** - Full type safety
+
+## 🔑 Environment Variables
+
+Create a `.env.local` file:
+
+```env
+NEXT_PUBLIC_TMDB_API_KEY=your_api_key_here
+UPSTASH_REDIS_REST_URL=your_url_here
+UPSTASH_REDIS_REST_TOKEN=your_token_here
+NODE_ENV=development
+```
+
+## 🚀 Deployment
+
+### Deploy to Vercel
+```bash
+vercel deploy
+```
+
+Add your environment variables in Vercel Settings and deploy.
+
+## 📖 Documentation
+
+- [Next.js Documentation](https://nextjs.org/docs)
+- [TMDB API Documentation](https://developer.themoviedb.org/docs)
+- [Upstash Documentation](https://upstash.com/docs)
+- [Tailwind CSS Documentation](https://tailwindcss.com/docs)
+
+## 📄 License
+
+Open source project.

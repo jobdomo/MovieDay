@@ -1,0 +1,19 @@
+import { defineConfig } from "drizzle-kit";
+import * as dotenv from "dotenv";
+import * as path from "path";
+
+// Load environment variables from .env.local
+dotenv.config({ path: path.resolve(__dirname, ".env.local") });
+
+export default defineConfig({
+  dialect: "postgresql",
+  schema: "./src/lib/db/schema.ts",
+  out: "./drizzle",
+  dbCredentials: {
+    url: process.env.DATABASE_URL!,
+  },
+  migrations: {
+    table: "__drizzle_migrations__",
+    schema: "public",
+  },
+});
