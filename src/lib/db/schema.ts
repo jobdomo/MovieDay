@@ -18,8 +18,10 @@ export const users = pgTable('users', {
     .primaryKey()
     .$defaultFn(() => crypto.randomUUID()),
   name: text('name'),
-  email: text('email').unique(),
+  username: text('username').unique(),
+  email: text("email").notNull().unique(),
   emailVerified: timestamp('emailVerified', { mode: 'date' }),
+  password: text('password'),
   image: text('image'),
   currentStreak: integer('current_streak').default(0).notNull(),
   createdAt: timestamp('created_at', { mode: 'date' }).defaultNow().notNull(),
@@ -48,6 +50,14 @@ export const accounts = pgTable(
     }),
   ]
 );
+
+export const passwordResetTokens = pgTable("password_reset_tokens", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  email: text("email").notNull(),
+  token: text("token").notNull().unique(),
+  expiresAt: timestamp("expires_at").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
 
 export const sessions = pgTable('sessions', {
   sessionToken: text('sessionToken').primaryKey(),
