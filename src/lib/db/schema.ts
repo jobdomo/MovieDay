@@ -6,6 +6,7 @@ import {
   primaryKey,
   uuid,
   date,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import type { AdapterAccountType } from '@auth/core/adapters';
 
@@ -79,10 +80,18 @@ export const watchedMovies = pgTable('watched_movies', {
   tmdbMovieId: integer('tmdb_movie_id').notNull(),
   movieTitle: text('movie_title').notNull(),
   posterPath: text('poster_path'),
-  rating: integer('rating'), // 1 to 5 stars
+  rating: integer('rating'), // 1 to 10 stars
   reviewNotes: text('review_notes'),
   watchedAt: timestamp('watched_at', { mode: 'date' }).defaultNow().notNull(),
-});
+  },
+  (table) => ({
+    // Ensures a user can only have ONE logged entry per movie
+    userMovieUnique: uniqueIndex('user_movie_unique').on(
+      table.userId,
+      table.tmdbMovieId
+    ),
+  })
+);
 
 export const dailyDrops = pgTable('daily_drops', {
   id: uuid('id').defaultRandom().primaryKey(),

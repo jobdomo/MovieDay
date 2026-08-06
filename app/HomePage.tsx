@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 import { signIn, signOut } from 'next-auth/react';
 import CountdownTimer from '@/components/ui/CountdownTimer';
 import { WhereToWatchModal } from '@/components/ui/WhereToWatchModal';
+import { ReviewModal } from '@/components/movies/ReviewModal';
 import Link from 'next/link';
 import type { Session } from 'next-auth';
 
@@ -179,6 +180,7 @@ function HeroSection() {
   const [movieData, setMovieData] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
 
   useEffect(() => {
     async function fetchTodayMovie() {
@@ -207,6 +209,7 @@ function HeroSection() {
 
   const backdropUrl = movieData?.backdropPath || '/testsss.jpg';
   const title = movieData?.title || 'Movie';
+  const isWatched = Boolean(movieData?.watched);
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-4 gap-4 w-full mt-4 md:mt-6 min-h-[60vh] md:min-h-[calc(100vh-200px)] md:h-auto">
@@ -241,8 +244,12 @@ function HeroSection() {
             </h1>
 
             <div className="flex items-center gap-3">
-              <button className="flex items-center gap-1.5 bg-white/15 backdrop-blur-md border border-white/20 text-white text-sm font-semibold px-4 py-3 md:py-2.5 rounded-xl hover:bg-white/25 transition-all duration-200 min-h-[44px]">
-                <span>+</span> Add to Watched
+              <button
+                onClick={() => setIsReviewModalOpen(true)}
+                className="flex items-center gap-1.5 bg-white/15 backdrop-blur-md border border-white/20 text-white text-sm font-semibold px-4 py-3 md:py-2.5 rounded-xl hover:bg-white/25 transition-all duration-200 min-h-[44px]"
+              >
+                <span>{isWatched ? '✓' : '+'}</span>
+                {isWatched ? 'Watched' : 'Add to Watched'}
               </button>
 
               <button 
@@ -266,6 +273,21 @@ function HeroSection() {
         onClose={() => setIsModalOpen(false)}
         movieTitle={title}
         providers={movieData?.providers}
+      />
+
+      <ReviewModal
+        isOpen={isReviewModalOpen}
+        onClose={() => setIsReviewModalOpen(false)}
+        onSubmitted={() => {
+          setMovieData((currentMovie: any) =>
+            currentMovie ? { ...currentMovie, watched: true } : currentMovie
+          );
+        }}
+        movie={{
+          tmdbMovieId: movieData?.id,
+          movieTitle: title,
+          posterPath: movieData?.backdropPath,
+        }}
       />
     </div>
   );
