@@ -23,15 +23,10 @@ export async function UserAuthCard() {
 
   return (
     <div className="flex items-center gap-3">
-      {session.user.image && (
-        <img
-          src={session.user.image}
-          alt={session.user.name ?? "User"}
-          className="h-9 w-9 rounded-full border border-gray-700"
-        />
-      )}
       <div className="flex flex-col">
-        <span className="text-sm font-semibold">{session.user.name}</span>
+        <span className="text-sm font-semibold">
+          {session.user.username ?? session.user.email ?? "User"}
+        </span>
         <form
           action={async () => {
             "use server";

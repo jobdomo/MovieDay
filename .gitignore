@@ -60,3 +60,5 @@ Thumbs.db
 # Cache
 .eslintcache
 .turbo
+
+.account
