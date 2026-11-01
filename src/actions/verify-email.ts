@@ -1,10 +1,12 @@
 "use server";
 
 import { db } from "@/lib/db/client";
-import { users } from "@/lib/db/schema";
+import { emailVerificationCodes, users } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { Resend } from "resend";
 import bcryptjs from "bcryptjs";
+
+const resend = new Resend(process.env.RESEND_API_KEY);
 
 // Generate 6-digit verification code
 function generateVerificationCode(): string {
@@ -34,19 +36,37 @@ export async function sendVerificationCode(email: string, username: string, pass
     return { error: "Password must contain at least one symbol (!@#$%^&*...)." };
   }
 
-  // Generate verification code
-  const code = generateVerificationCode();
-  const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+  const normalizedEmail = email.toLowerCase();
 
-  console.log(`[DEV] Signup code for ${email}: ${code}`);
+  // Generate verification code, valid for 10 minutes
+  const code = generateVerificationCode();
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+
+  // Replace any previous unused code for this email
+  await db.delete(emailVerificationCodes).where(eq(emailVerificationCodes.email, normalizedEmail));
+  await db.insert(emailVerificationCodes).values({
+    email: normalizedEmail,
+    code,
+    expiresAt,
+  });
+
+  await resend.emails.send({
+    from: "MovieDay <onboarding@resend.dev>", // Replace with your domain in production
+    to: normalizedEmail,
+    subject: "Your MovieDay verification code",
+    html: `
+      <p>Your MovieDay verification code is:</p>
+      <p style="font-size: 28px; font-weight: bold; letter-spacing: 4px;">${code}</p>
+      <p>This code will expire in 10 minutes.</p>
+    `,
+  });
 
   // Return success immediately - user can proceed to verify page
   return {
     success: true,
-    email: email.toLowerCase(),
+    email: normalizedEmail,
     username,
     expiresAt: expiresAt.toISOString(),
-    code: code, // Return code for dev testing only - REMOVE IN PRODUCTION
   };
 }
 
@@ -66,37 +86,44 @@ export async function verifyCodeAndCreateAccount(
     return { error: "Invalid verification code format." };
   }
 
+  const normalizedEmail = email.toLowerCase();
+
   try {
-    console.log(`[DEBUG] Verifying account for ${email} with code ${code}`);
-    
+    // Check the code actually matches what was emailed, and hasn't expired
+    const [verification] = await db
+      .select()
+      .from(emailVerificationCodes)
+      .where(eq(emailVerificationCodes.email, normalizedEmail))
+      .limit(1);
+
+    if (!verification || verification.code !== code || verification.expiresAt < new Date()) {
+      return { error: "Invalid or expired verification code." };
+    }
+
     // Check if user already exists
     const existingUser = await db
       .select()
       .from(users)
-      .where(eq(users.email, email.toLowerCase()))
+      .where(eq(users.email, normalizedEmail))
       .limit(1);
 
     if (existingUser.length > 0) {
-      console.log(`[DEBUG] User already exists: ${email}`);
       return { error: "An account with this email already exists." };
     }
 
-    console.log(`[DEBUG] Hashing password for ${username}...`);
-    
     // Hash password
     const hashedPassword = await bcryptjs.hash(password, 10);
 
-    console.log(`[DEBUG] Creating user ${username} with email ${email}...`);
-    
     // Create user
-    const newUser = await db.insert(users).values({
-      email: email.toLowerCase(),
+    await db.insert(users).values({
+      email: normalizedEmail,
       username,
       password: hashedPassword,
       emailVerified: new Date(),
-    }).returning();
+    });
 
-    console.log(`[DEBUG] User created successfully:`, newUser);
+    // Code is single-use
+    await db.delete(emailVerificationCodes).where(eq(emailVerificationCodes.email, normalizedEmail));
 
     return {
       success: true,
@@ -104,9 +131,6 @@ export async function verifyCodeAndCreateAccount(
     };
   } catch (err) {
     console.error("Verification error:", err);
-    return { 
-      error: "Failed to create account. Please try again.",
-      devError: err instanceof Error ? err.message : "Unknown error"
-    };
+    return { error: "Failed to create account. Please try again." };
   }
 }

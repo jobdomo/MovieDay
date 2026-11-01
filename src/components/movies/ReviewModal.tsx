@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { submitMovieReview } from '../../../app/actions/save-review';
+import { submitMovieReview } from '@/actions/save-review';
 import { useRouter } from 'next/navigation';
+import { useToast } from '@/components/providers/ToastProvider';
 import Image from 'next/image';
 
 const fadeStyles = `
@@ -31,7 +32,6 @@ interface ReviewModalProps {
   movie: {
     tmdbMovieId: number;
     movieTitle: string;
-    posterPath?: string;
   };
   isOpen: boolean;
   onClose: () => void;
@@ -47,6 +47,7 @@ export function ReviewModal({ movie, isOpen, onClose, onSubmitted }: ReviewModal
   const [isLoadingReview, setIsLoadingReview] = useState(false);
   const [hasExistingReview, setHasExistingReview] = useState(false);
   const router = useRouter();
+  const { showToast } = useToast();
 
   useEffect(() => {
     if (!isOpen) return;
@@ -108,7 +109,6 @@ export function ReviewModal({ movie, isOpen, onClose, onSubmitted }: ReviewModal
     const res = await submitMovieReview({
       tmdbMovieId: movie.tmdbMovieId,
       movieTitle: movie.movieTitle,
-      posterPath: movie.posterPath,
       rating: rating,
       reviewNotes: reviewNotes || undefined,
     });
@@ -116,11 +116,12 @@ export function ReviewModal({ movie, isOpen, onClose, onSubmitted }: ReviewModal
     setIsSubmitting(false);
 
     if (res.success) {
+      showToast(hasExistingReview ? 'Review updated!' : 'Review saved!');
       onSubmitted?.();
       onClose();
       router.refresh();
     } else {
-      alert(res.error || 'Failed to save review');
+      showToast(res.error || 'Failed to save review', 'error');
     }
   };
 

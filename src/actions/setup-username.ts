@@ -6,7 +6,8 @@ import { eq } from "drizzle-orm";
 import { auth } from "@/auth";
 
 export async function setUsername(formData: FormData) {
-  const username = formData.get("username") as string;
+  const rawUsername = formData.get("username") as string;
+  const username = rawUsername?.trim().toLowerCase();
 
   // 1. Basic Validation
   if (!username) {

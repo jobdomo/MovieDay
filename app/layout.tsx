@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono, Inter } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/components/providers/AuthProvider";
+import { ToastProvider } from "@/components/providers/ToastProvider";
 import { auth } from "@/auth";
 
 const inter = Inter({
@@ -41,7 +42,7 @@ export default async function RootLayout({
         suppressHydrationWarning
       >
         <AuthProvider session={session}>
-          {children}
+          <ToastProvider>{children}</ToastProvider>
         </AuthProvider>
       </body>
     </html>

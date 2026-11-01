@@ -1,209 +1,81 @@
 'use client';
 
 import Image from 'next/image';
+import Link from 'next/link';
 import { useState, useEffect } from 'react';
-import { signIn, signOut } from 'next-auth/react';
-import CountdownTimer from '@/components/ui/CountdownTimer';
 import { WhereToWatchModal } from '@/components/ui/WhereToWatchModal';
 import { ReviewModal } from '@/components/movies/ReviewModal';
-import Link from 'next/link';
+import { toggleCommentLike } from '@/actions/comments';
+import AppHeader from '@/components/layout/AppHeader';
+import { useToast } from '@/components/providers/ToastProvider';
 import type { Session } from 'next-auth';
 
-const animationStyles = `
-  @keyframes swooshLeft {
-    from {
-      opacity: 0;
-      transform: translateX(-100px);
-    }
-    to {
-      opacity: 1;
-      transform: translateX(0);
-    }
-  }
+interface Comment {
+  id: string;
+  username: string;
+  likes: number;
+  rating: number | null;
+  text: string;
+  userHasLiked: boolean;
+}
 
-  @keyframes swooshRight {
-    from {
-      opacity: 0;
-      transform: translateX(100px);
-    }
-    to {
-      opacity: 1;
-      transform: translateX(0);
-    }
-  }
+interface ActivityItem {
+  id: string;
+  username: string;
+  movieTitle: string;
+  posterPath: string | null;
+  rating: number | null;
+  watchedAt: string;
+}
 
-  @keyframes swooshTop {
-    from {
-      opacity: 0;
-      transform: translateY(-100px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  @keyframes swooshBottom {
-    from {
-      opacity: 0;
-      transform: translateY(100px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  .animate-swoosh-left {
-    animation: swooshLeft 0.4s ease-out forwards;
-  }
-
-  .animate-swoosh-right {
-    animation: swooshRight 0.4s ease-out forwards;
-  }
-
-  .animate-swoosh-top {
-    animation: swooshTop 0.4s ease-out forwards;
-  }
-
-  .animate-swoosh-bottom {
-    animation: swooshBottom 0.4s ease-out forwards;
-  }
-
-  @media (min-width: 768px) {
-    .animate-swoosh-left {
-      animation-duration: 0.6s;
-    }
-    .animate-swoosh-right {
-      animation-duration: 0.6s;
-    }
-    .animate-swoosh-top {
-      animation-duration: 0.6s;
-    }
-    .animate-swoosh-bottom {
-      animation-duration: 0.6s;
-    }
-  }
-
-  .delay-100 {
-    animation-delay: 0.1s;
-  }
-
-  .delay-200 {
-    animation-delay: 0.2s;
-  }
-
-  .delay-300 {
-    animation-delay: 0.3s;
-  }
-
-  .delay-400 {
-    animation-delay: 0.4s;
-  }
-`;
-
-function TopCardsSection({ session }: { session: Session | null }) {
-  return (
-    <div className="grid grid-cols-3 md:grid-cols-4 gap-4 md:gap-5 w-full">
-      {/* Card 1: Logo */}
-      <div className="col-span-1 md:col-span-1 h-20 md:h-24 bg-[#E4E4E6] border rounded-2xl p-4 md:p-6 animate-swoosh-left flex items-center justify-center">
-        <div className="flex items-center justify-center gap-2 md:gap-3">
-          <Image
-            src="/logo.png"
-            alt="logo"
-            width={38}
-            height={42}
-            className="w-auto h-auto"
-          />
-          <h1 className="text-lg md:text-[26px] font-bold text-black">
-            MovieDay
-          </h1>
-        </div>
-      </div>
-
-      {/* Card 2: Countdown Timer */}
-      <div className="col-span-2 md:col-span-2 h-20 md:h-24 bg-[#E4E4E6] border rounded-2xl p-4 md:p-6 animate-swoosh-left flex items-center justify-center">
-        <CountdownTimer />
-      </div>
-
-      {/* Card 3: Auth Action Card */}
-      <div className="col-span-3 md:col-span-1 h-20 md:h-24 bg-[#E4E4E6] border border-slate-200/80 rounded-2xl p-3 md:p-5 animate-swoosh-right flex items-center justify-center overflow-hidden">
-        {session?.user ? (
-          <div className="flex items-center justify-between w-full px-2 gap-2">
-            <div className="flex flex-col min-w-0">
-              <span className="text-sm md:text-base font-bold text-slate-900 truncate">
-                {session.user.username ?? session.user.email ?? 'Account'}
-              </span>
-            </div>
-
-            <button
-              onClick={() => signOut()}
-              className="px-3.5 py-1.5 text-xs md:text-sm font-semibold text-slate-600 hover:text-red-600 bg-white/60 hover:bg-white/90 border border-slate-300/60 rounded-xl transition-all duration-150 shrink-0 shadow-sm"
-              title="Sign out"
-            >
-              Exit
-            </button>
-          </div>
-        ) : (
-          <div className="flex items-center gap-2.5 w-full h-full">
-            <Link
-              href="/auth/signin"
-              className="flex-1 flex items-center justify-center rounded-xl bg-white/50 backdrop-blur-md border border-slate-300/60 text-slate-950 px-3 py-2.5 h-full transition hover:bg-white/90 active:scale-[0.98] shadow-sm text-xs md:text-sm font-semibold whitespace-nowrap"
-            >
-              Sign In
-            </Link>
-
-            <Link
-              href="/auth/signup"
-              className="flex-1 flex items-center justify-center rounded-xl bg-[#009951]/80 backdrop-blur-sm border border-emerald-400/40 text-white px-3 py-2.5 h-full transition-all duration-200 hover:bg-[#009951] active:scale-[0.98] shadow-sm text-xs md:text-sm font-semibold whitespace-nowrap"
-            >
-              Sign Up
-            </Link>
-          </div>
-        )}
-      </div>
-    </div>
-  );
+function timeAgo(dateString: string): string {
+  const diffMs = Date.now() - new Date(dateString).getTime();
+  const diffMin = Math.floor(diffMs / 60000);
+  if (diffMin < 1) return 'just now';
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  return `${Math.floor(diffHr / 24)}d ago`;
 }
 
 function MainWorkspaceSection({ session }: { session: Session | null }) {
+  const { showToast } = useToast();
   const [movieData, setMovieData] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
 
-  const [comments, setComments] = useState([
-    {
-      id: 1,
-      username: 'TestName',
-      likes: 3,
-      rating: '9/10',
-      text: 'Movie is amazing.',
-      userHasLiked: false,
-    },
-    {
-      id: 2,
-      username: 'TestName',
-      likes: 3,
-      rating: '9/10',
-      text: 'Movie is amazing.',
-      userHasLiked: false,
-    },
-  ]);
+  const [comments, setComments] = useState<Comment[]>([]);
+  // Bumped to re-run the fetch effect below (e.g. after submitting a review)
+  const [refreshToken, setRefreshToken] = useState(0);
 
-  const handleLikeToggle = (commentId: number) => {
+  const handleLikeToggle = async (commentId: string) => {
+    if (!session?.user) {
+      showToast('Sign in to like comments.', 'error');
+      return;
+    }
+
+    const previousComments = comments;
+
+    // Optimistic update, reconciled (or rolled back) once the server responds
     setComments((prev) =>
-      prev.map((c) => {
-        if (c.id === commentId) {
-          const isLiked = c.userHasLiked;
-          return {
-            ...c,
-            likes: isLiked ? c.likes - 1 : c.likes + 1,
-            userHasLiked: !isLiked,
-          };
-        }
-        return c;
-      })
+      prev.map((c) =>
+        c.id === commentId
+          ? { ...c, likes: c.userHasLiked ? c.likes - 1 : c.likes + 1, userHasLiked: !c.userHasLiked }
+          : c
+      )
+    );
+
+    const res = await toggleCommentLike(commentId);
+
+    if (!res.success) {
+      setComments(previousComments);
+      showToast(res.error || 'Failed to update like', 'error');
+      return;
+    }
+
+    setComments((prev) =>
+      prev.map((c) => (c.id === commentId ? { ...c, likes: res.likes, userHasLiked: res.liked } : c))
     );
   };
 
@@ -213,6 +85,7 @@ function MainWorkspaceSection({ session }: { session: Session | null }) {
         const res = await fetch('/api/today-movie');
         const data = await res.json();
         setMovieData(data);
+        setComments(data.comments ?? []);
       } catch (error) {
         console.error('Failed to fetch today movie:', error);
       } finally {
@@ -221,13 +94,16 @@ function MainWorkspaceSection({ session }: { session: Session | null }) {
     }
 
     fetchTodayMovie();
-  }, []);
+  }, [refreshToken]);
 
   if (isLoading) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-4 gap-5 w-full mt-5 md:mt-6">
-        <div className="md:col-span-3 h-[540px] animate-swoosh-left bg-slate-800 rounded-2xl p-6" />
-        <div className="md:col-span-1 h-[540px] animate-swoosh-right bg-slate-800 rounded-2xl p-6" />
+        <div className="md:col-span-3 space-y-5 md:space-y-6">
+          <div className="h-[380px] sm:h-[450px] md:h-[540px] w-full rounded-2xl bg-slate-200 animate-pulse" />
+          <div className="h-[220px] w-full rounded-2xl bg-slate-200 animate-pulse" />
+        </div>
+        <div className="md:col-span-1 min-h-[600px] w-full rounded-2xl bg-slate-200 animate-pulse" />
       </div>
     );
   }
@@ -235,7 +111,7 @@ function MainWorkspaceSection({ session }: { session: Session | null }) {
   const backdropUrl = movieData?.backdropPath || '/testsss.jpg';
   const title = movieData?.title || 'Spider-Man: Across the Spider-Verse';
   const isWatched = Boolean(movieData?.watched);
-  const userRating = movieData?.userRating || 8;
+  const userRating = movieData?.userRating ?? 0;
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-4 gap-5 md:gap-6 w-full mt-5 md:mt-6">
@@ -386,13 +262,18 @@ function MainWorkspaceSection({ session }: { session: Session | null }) {
               Top Comments
             </h3>
 
+            {comments.length === 0 ? (
+              <p className="text-sm md:text-base text-slate-500 font-medium">
+                No comments yet. Be the first to review today&apos;s movie!
+              </p>
+            ) : (
             <div className="divide-y divide-slate-200/80">
               {comments.map((c, index) => (
                 <div key={c.id} className={index === 0 ? 'pb-6' : 'py-6'}>
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-3">
                       <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-emerald-800 flex items-center justify-center text-white text-xs md:text-sm font-bold shrink-0">
-                        T
+                        {c.username.charAt(0).toUpperCase()}
                       </div>
 
                       <span className="text-[16px] md:text-[20.8px] font-medium font-sans text-[#009951]">
@@ -436,7 +317,7 @@ function MainWorkspaceSection({ session }: { session: Session | null }) {
                     </div>
 
                     <span className="text-[16px] md:text-[20.8px] font-medium font-sans text-[#009951]">
-                      Rating: {c.rating}
+                      Rating: {c.rating != null ? `${c.rating}/10` : 'N/A'}
                     </span>
                   </div>
 
@@ -446,6 +327,7 @@ function MainWorkspaceSection({ session }: { session: Session | null }) {
                 </div>
               ))}
             </div>
+            )}
           </div>
 
         </div>
@@ -453,7 +335,16 @@ function MainWorkspaceSection({ session }: { session: Session | null }) {
 
       {/* RIGHT COLUMN: Side Stats & Ko-Fi (1/4 width) */}
       <div className="md:col-span-1 animate-swoosh-right">
-        <SideStatsCards />
+        <SideStatsCards
+          currentStreak={movieData?.currentStreak ?? 0}
+          moviesThisMonth={movieData?.moviesThisMonth ?? 0}
+          moviesLastMonth={movieData?.moviesLastMonth ?? 0}
+        />
+      </div>
+
+      {/* RECENT ACTIVITY: full-width feed of what everyone's been logging */}
+      <div className="md:col-span-4 animate-swoosh-bottom">
+        <RecentActivityFeed items={movieData?.recentActivity ?? []} />
       </div>
 
       {/* Modals */}
@@ -468,21 +359,35 @@ function MainWorkspaceSection({ session }: { session: Session | null }) {
         isOpen={isReviewModalOpen}
         onClose={() => setIsReviewModalOpen(false)}
         onSubmitted={() => {
-          setMovieData((currentMovie: any) =>
-            currentMovie ? { ...currentMovie, watched: true } : currentMovie
-          );
+          setRefreshToken((n) => n + 1);
         }}
         movie={{
           tmdbMovieId: movieData?.id,
           movieTitle: title,
-          posterPath: movieData?.backdropPath,
         }}
       />
     </div>
   );
 }
 
-function SideStatsCards() {
+function SideStatsCards({
+  currentStreak,
+  moviesThisMonth,
+  moviesLastMonth,
+}: {
+  currentStreak: number;
+  moviesThisMonth: number;
+  moviesLastMonth: number;
+}) {
+  const diff = moviesThisMonth - moviesLastMonth;
+  const monthSubtext =
+    diff > 0
+      ? `that's ${diff} more than last month!`
+      : diff < 0
+      ? `${Math.abs(diff)} fewer than last month`
+      : moviesThisMonth === 0
+      ? 'Log your first movie this month!'
+      : 'Same as last month';
   return (
     <div className="bg-[#E4E4E6] border rounded-2xl p-4 md:p-6 h-full flex flex-col justify-between gap-6 w-full min-h-[600px]">
       <div className="space-y-4 md:space-y-5">
@@ -506,9 +411,9 @@ function SideStatsCards() {
           </div>
 
           <div className="mt-4">
-            <span className="text-4xl md:text-6xl font-bold tracking-tight">11</span>
+            <span className="text-4xl md:text-6xl font-bold tracking-tight">{moviesThisMonth}</span>
             <p className="text-xs md:text-sm text-emerald-100 font-normal mt-1 leading-tight">
-              that's 3 movies more than last month!
+              {monthSubtext}
             </p>
           </div>
         </div>
@@ -529,11 +434,11 @@ function SideStatsCards() {
 
           <div className="mt-4">
             <div className="flex items-baseline gap-2">
-              <span className="text-4xl md:text-6xl font-bold text-[#009951] tracking-tight">10</span>
+              <span className="text-4xl md:text-6xl font-bold text-[#009951] tracking-tight">{currentStreak}</span>
               <span className="text-sm md:text-base font-semibold text-[#009951]">days</span>
             </div>
             <p className="text-xs md:text-sm text-slate-500 font-medium mt-1">
-              Keep it up!
+              {currentStreak > 0 ? 'Keep it up!' : 'Log a movie to start your streak!'}
             </p>
           </div>
         </div>
@@ -577,14 +482,57 @@ function SideStatsCards() {
   );
 }
 
+function RecentActivityFeed({ items }: { items: ActivityItem[] }) {
+  return (
+    <div className="bg-[#E4E4E6] border rounded-2xl p-4 md:p-6 w-full">
+      <h3 className="text-[20px] md:text-[26px] font-semibold font-sans text-[#009951] tracking-tight mb-4">
+        Recent Activity
+      </h3>
+
+      {items.length === 0 ? (
+        <p className="text-sm md:text-base text-slate-600 font-medium">
+          No activity yet. Log a movie to kick things off!
+        </p>
+      ) : (
+        <div className="flex gap-4 overflow-x-auto pb-2 -mx-1 px-1">
+          {items.map((item) => (
+            <Link
+              key={item.id}
+              href={`/u/${item.username}`}
+              className="shrink-0 w-[140px] bg-white rounded-xl p-3 border border-slate-200/80 hover:border-emerald-500/40 transition"
+            >
+              <div className="aspect-[2/3] relative rounded-lg overflow-hidden bg-slate-700 mb-2">
+                {item.posterPath ? (
+                  <Image src={item.posterPath} alt={item.movieTitle} fill className="object-cover" />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-white text-lg font-bold bg-emerald-800">
+                    {item.movieTitle.charAt(0).toUpperCase()}
+                  </div>
+                )}
+              </div>
+              <p className="text-xs font-semibold text-slate-900 truncate">{item.movieTitle}</p>
+              <div className="flex items-center justify-between mt-1">
+                <span className="text-xs text-[#009951] font-medium truncate">@{item.username}</span>
+                {item.rating != null && (
+                  <span className="text-xs text-slate-500 font-medium shrink-0">{item.rating}/10</span>
+                )}
+              </div>
+              <p className="text-[10px] text-slate-400 mt-0.5">{timeAgo(item.watchedAt)}</p>
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function HomePage({ session }: { session: Session | null }) {
   return (
-    <>
-      <style dangerouslySetInnerHTML={{ __html: animationStyles }} />
-      <main className="p-5 md:p-8 2xl:p-10 max-w-[1920px] mx-auto w-full min-h-screen">
-        <TopCardsSection session={session} />
-        <MainWorkspaceSection session={session} />
-      </main>
-    </>
+    <main className="p-5 md:p-8 2xl:p-10 max-w-[1920px] mx-auto w-full min-h-screen">
+      <div className="sticky top-0 z-30 bg-white/80 backdrop-blur-md -mx-5 md:-mx-8 2xl:-mx-10 px-5 md:px-8 2xl:px-10 py-3 md:py-4">
+        <AppHeader session={session} />
+      </div>
+      <MainWorkspaceSection session={session} />
+    </main>
   );
 }

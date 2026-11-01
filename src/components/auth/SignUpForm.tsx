@@ -37,7 +37,6 @@ export default function SignUpForm() {
         })
       );
       sessionStorage.setItem("signupPassword", password); // Store password temporarily
-      sessionStorage.setItem("verificationCode", res.code); // Store code for dev testing - REMOVE IN PRODUCTION
       // Redirect to verification page
       router.push("/auth/verify-email");
     }

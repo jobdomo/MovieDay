@@ -25,6 +25,8 @@ export const users = pgTable('users', {
   password: text('password'),
   image: text('image'),
   currentStreak: integer('current_streak').default(0).notNull(),
+  // UTC 'YYYY-MM-DD' of the last day a movie was logged, used to compute streaks
+  lastStreakDate: date('last_streak_date', { mode: 'string' }),
   createdAt: timestamp('created_at', { mode: 'date' }).defaultNow().notNull(),
 });
 
@@ -60,6 +62,14 @@ export const passwordResetTokens = pgTable("password_reset_tokens", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const emailVerificationCodes = pgTable("email_verification_codes", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  email: text("email").notNull(),
+  code: text("code").notNull(),
+  expiresAt: timestamp("expires_at").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const sessions = pgTable('sessions', {
   sessionToken: text('sessionToken').primaryKey(),
   userId: text('userId')
@@ -82,6 +92,8 @@ export const watchedMovies = pgTable('watched_movies', {
   posterPath: text('poster_path'),
   rating: integer('rating'), // 1 to 10 stars
   reviewNotes: text('review_notes'),
+  // 1-4 if this is one of the user's profile favorites, null otherwise
+  favoriteSlot: integer('favorite_slot'),
   watchedAt: timestamp('watched_at', { mode: 'date' }).defaultNow().notNull(),
   },
   (table) => ({
@@ -90,7 +102,31 @@ export const watchedMovies = pgTable('watched_movies', {
       table.userId,
       table.tmdbMovieId
     ),
+    // Postgres treats NULLs as distinct, so this only enforces uniqueness among actual favorites
+    userFavoriteSlotUnique: uniqueIndex('user_favorite_slot_unique').on(
+      table.userId,
+      table.favoriteSlot
+    ),
   })
+);
+
+// "Comments" are watchedMovies rows with reviewNotes; this table only tracks likes on them.
+export const commentLikes = pgTable(
+  'comment_likes',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    watchedMovieId: uuid('watched_movie_id')
+      .notNull()
+      .references(() => watchedMovies.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { mode: 'date' }).defaultNow().notNull(),
+  },
+  (table) => [
+    // Enforces one like per user per comment
+    uniqueIndex('comment_like_unique').on(table.watchedMovieId, table.userId),
+  ]
 );
 
 export const dailyDrops = pgTable('daily_drops', {

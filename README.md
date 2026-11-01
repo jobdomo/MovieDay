@@ -1,164 +1,164 @@
 # MovieDay
 
-A modern movie discovery application built with Next.js, React, TypeScript, and Tailwind CSS. Search for movies, view details, and discover where to watch them with real-time streaming provider information powered by the TMDB API.
+MovieDay is a social movie diary built around one shared featured movie each
+day. Discover the daily pick, log movies you've watched, rate and review them,
+and keep a record of your collection on a public profile. The home page also
+shows reviews of the daily movie, recent community activity, and personal
+watching stats.
 
-## 🚀 Tech Stack
+## Features
 
-- **Frontend Framework**: [Next.js 16](https://nextjs.org/) - React framework with App Router
-- **Language**: [TypeScript](https://www.typescriptlang.org/) - Type-safe JavaScript
-- **Styling**: [Tailwind CSS](https://tailwindcss.com/) - Utility-first CSS framework
-- **Authentication**: [Auth.js / NextAuth v5](https://authjs.dev/) - Sign-in, session, and account management
-- **Database ORM**: [Drizzle ORM](https://orm.drizzle.team/) - Type-safe SQL toolkit
-- **Database**: [PostgreSQL](https://www.postgresql.org/) - Persistent application data
-- **Caching**: [Upstash Redis](https://upstash.com/) - Serverless Redis for caching and sessions
-- **Validation**: [Zod](https://zod.dev/) - Runtime schema validation
-- **Email**: [Resend](https://resend.com/) - Email delivery for auth flows
-- **Security**: [bcryptjs](https://www.npmjs.com/package/bcryptjs) - Password hashing
-- **Icons**: [Lucide React](https://lucide.dev/) - Consistent icon set
-- **Movie API**: [TMDB API](https://www.themoviedb.org/settings/api) - Movie data source
-- **HTTP Client**: [Axios](https://axios-http.com/) - Promise-based HTTP client
-- **Deployment**: [Vercel](https://vercel.com/) - Next.js native hosting
+- **Daily movie pick** — everyone sees the same movie for the UTC day. MovieDay
+  chooses from TMDB's popular movies, avoids picks from the previous 90 days
+  when possible, and saves each daily pick so it stays consistent.
+- **Movie diary** — signed-in users can log movies, rate them from 1–10, and
+  add or update a written review. A user has one log per movie.
+- **Community reviews** — written reviews of the daily movie appear in the
+  home-page Top Comments section, ordered by likes. Signed-in users can like
+  each review once.
+- **Public profiles** — browse a user's logged movie collection and see their
+  four selected favorites.
+- **Community activity** — the home page shows recently logged movies from
+  across the community.
+- **Watching stats** — track a current streak by logging a movie on consecutive
+  UTC calendar days, plus this-month and last-month movie counts.
+- **Movie discovery details** — see TMDB movie information, a countdown to the
+  next daily pick, and streaming availability where TMDB provides it.
+- **Authentication** — Google OAuth or email/password accounts, with email
+  verification through Resend, using Auth.js v5.
 
-## 📁 Project Structure
+## Tech Stack
+
+- **Framework**: [Next.js 16](https://nextjs.org/) (App Router), [React 19](https://react.dev/)
+- **Language**: TypeScript
+- **Styling**: Tailwind CSS 4
+- **Auth**: [Auth.js / NextAuth v5](https://authjs.dev/) — Google OAuth + Credentials (email/password)
+- **Database**: PostgreSQL ([Neon](https://neon.tech/)) via [Drizzle ORM](https://orm.drizzle.team/)
+- **Redis utilities**: [Upstash Redis](https://upstash.com/)
+- **Validation**: [Zod](https://zod.dev/)
+- **Email**: [Resend](https://resend.com/) — verification and password-reset emails
+- **Movie data**: [TMDB API](https://www.themoviedb.org/settings/api)
+- **Deployment**: [Vercel](https://vercel.com/)
+
+## Project Structure
 
 ```
 movieday/
-├── .github/
-│   └── copilot-instructions.md    # GitHub Copilot customization
+├── app/                        # Next.js App Router routes
+│   ├── page.tsx / HomePage.tsx # Home page (daily movie, reviews, activity, stats)
+│   ├── api/
+│   │   ├── auth/[...auth]/     # Auth.js route handler
+│   │   ├── server-time/        # Server clock for the countdown timer
+│   │   ├── today-movie/        # Daily pick + user state, comments, stats, activity
+│   │   └── reviews/            # Load a user's review for a movie
+│   ├── auth/                   # Sign in/up, email verification, username setup
+│   └── u/[username]/           # Public movie diary and profile
 ├── src/
-│   ├── app/                        # Next.js App Router
-│   │   ├── page.tsx               # Home page
-│   │   ├── layout.tsx             # Root layout
-│   │   └── globals.css            # Global styles
-│   ├── components/                # React components
-│   │   ├── ui/                    # Reusable UI components
-│   │   └── movie/                 # Movie-specific components
-│   │       └── MovieCard.tsx      # Movie card component
-│   └── lib/                       # Utility functions
-│       ├── api/
-│       │   └── tmdb.ts           # TMDB API client
-│       ├── redis/
-│       │   └── client.ts         # Redis cache client
-│       └── constants.ts          # App constants
-├── public/                        # Static assets
-├── .env.example                  # Environment variables template
-├── next.config.js               # Next.js configuration
-├── tailwind.config.ts           # Tailwind CSS configuration
-├── tsconfig.json                # TypeScript configuration
-├── package.json                 # Project dependencies
-└── README.md                    # This file
+│   ├── auth.ts, auth.config.ts # Auth.js configuration
+│   ├── middleware.ts
+│   ├── actions/                # Auth, movie logging/reviews, comments, favorites
+│   ├── components/             # UI, auth, movie, and profile components
+│   └── lib/
+│       ├── api/tmdb.ts         # TMDB API client
+│       ├── db/                 # Drizzle client + schema
+│       ├── redis/              # Upstash Redis client
+│       ├── dailyDrop.ts        # Select and persist the shared daily movie
+│       ├── profile.ts          # Public profile and movie collection data
+│       ├── streak.ts           # Streak calculation
+│       ├── comments.ts         # Review and like loading
+│       └── validations/        # Zod schemas
+├── drizzle/                    # Generated SQL migrations
+├── .env.example
+└── drizzle.config.ts
 ```
 
-## 🛠️ Installation
+## Setup
 
 ### Prerequisites
-- Node.js 18+ or higher
-- npm 9+ or yarn 4+
+- Node.js 20.9+
+- A PostgreSQL database (e.g. [Neon](https://neon.tech/))
+- A [TMDB API key](https://www.themoviedb.org/settings/api)
+- A [Resend](https://resend.com/) API key (for email verification)
+- A Google OAuth 2.0 client if you want to enable Google sign-in
 
-### Setup
+### Install & configure
 
-1. **Install dependencies**
-   ```bash
-   npm install
-   ```
+```bash
+npm install
+cp .env.example .env.local
+```
 
-2. **Set up environment variables**
-   ```bash
-   # Copy the example file
-   cp .env.example .env.local
-   ```
+Fill in `.env.local` (see [Environment Variables](#environment-variables) below).
+Google OAuth credentials and Upstash Redis settings are only needed if you use
+those integrations.
 
-3. **Get API Credentials**
+### Set up the database
 
-    - **TMDB API Key**:
-     1. Visit [The Movie Database (TMDB)](https://www.themoviedb.org/settings/api)
-     2. Create an account or login
-     3. Request an API key
-     4. Copy your API key to `NEXT_PUBLIC_TMDB_API_KEY` in `.env.local`
+```bash
+npm run db:migrate   # apply all migrations in drizzle/ to your database
+```
 
-    - **Database**:
-       1. Create a PostgreSQL database
-       2. Copy the connection string to `DATABASE_URL` in `.env.local`
+Use `npm run db:generate` after changing `src/lib/db/schema.ts` to create a new
+migration file — always review the generated SQL before running `db:migrate`
+against a real database.
 
-   - **Upstash Redis**:
-     1. Visit [Upstash Console](https://console.upstash.com/)
-     2. Create a new Redis database
-     3. Copy the `REST URL` and `REST TOKEN`
-     4. Add them to `.env.local`
+### Run the app
 
-    - **Auth.js / NextAuth**:
-       1. Add an auth secret and your OAuth credentials
-       2. Set `AUTH_SECRET` and provider keys in `.env.local`
-
-    - **Resend**:
-       1. Create a Resend account and verify a sending domain
-       2. Add `RESEND_API_KEY` and your sender address to `.env.local`
-
-## 🎯 Quick Start
-
-### Development Server
 ```bash
 npm run dev
 ```
-Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-### Build for Production
-```bash
-npm run build
-```
+Open [http://localhost:3000](http://localhost:3000).
 
-### Start Production Server
-```bash
-npm run build
-npm start
-```
+## Environment Variables
 
-### Lint Code
-```bash
-npm run lint
-```
+| Variable | Description |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL connection string |
+| `NEXT_PUBLIC_TMDB_API_KEY` | TMDB API key |
+| `UPSTASH_REDIS_REST_URL` | Upstash Redis REST URL (optional integration) |
+| `UPSTASH_REDIS_REST_TOKEN` | Upstash Redis REST token (optional integration) |
+| `GOOGLE_ID` | Google OAuth client ID (optional if using email/password only) |
+| `GOOGLE_SECRET` | Google OAuth client secret (optional if using email/password only) |
+| `AUTH_SECRET` | Auth.js session secret (generate with `openssl rand -base64 32`) |
+| `RESEND_API_KEY` | Resend API key, used for email verification |
+| `NEXT_PUBLIC_APP_URL` | Public base URL of the app (used in emailed links) |
+| `NODE_ENV` | `development` or `production` |
 
-## 📚 Features
+See [.env.example](.env.example) for the full template. Never commit `.env.local`
+or print real secret values.
 
-### Core Features (Ready to Implement)
-- ✅ **Movie Search** - Search for movies by title
-- ✅ **Movie Details** - View ratings, synopsis, and metadata
-- ✅ **Streaming Providers** - Show where to watch movies
-- ✅ **Redis Caching** - Improve performance
-- ✅ **Responsive Design** - Works on all devices
-- ✅ **TypeScript** - Full type safety
+## Scripts
 
-## 🔑 Environment Variables
+| Script | Purpose |
+| --- | --- |
+| `npm run dev` | Start the dev server |
+| `npm run build` | Production build |
+| `npm start` | Start the production server |
+| `npm run lint` | Run ESLint |
+| `npm run db:generate` | Generate a Drizzle migration from `schema.ts` |
+| `npm run db:migrate` | Apply pending migrations |
+| `npm run db:push` | Push schema directly to the DB (dev convenience, no migration history) |
+| `npm run db:studio` | Open Drizzle Studio |
+| `npm run db:drop` | Drop all tables (dev only) |
 
-Create a `.env.local` file:
+## Deployment (Vercel)
 
-```env
-NEXT_PUBLIC_TMDB_API_KEY=your_api_key_here
-DATABASE_URL=your_postgres_connection_string_here
-UPSTASH_REDIS_REST_URL=your_url_here
-UPSTASH_REDIS_REST_TOKEN=your_token_here
-AUTH_SECRET=your_auth_secret_here
-RESEND_API_KEY=your_resend_key_here
-RESEND_FROM=your_verified_sender_here
-NODE_ENV=development
-```
+1. Push the repo to GitHub and import it into [Vercel](https://vercel.com/).
+2. Add the required variables from [Environment Variables](#environment-variables)
+   in the Vercel project settings, using your production database and Resend
+   credentials and your production domain for `NEXT_PUBLIC_APP_URL`. Add
+   optional integration variables only when enabling those integrations.
+3. If Google sign-in is enabled, add
+   `https://<your-domain>/api/auth/callback/google` to the Google OAuth client's
+   authorized redirect URIs.
+4. Run `npm run db:migrate` against the production database before (or right
+   after) the first deploy, so the schema is in place.
+5. Deploy. Vercel runs `npm run build` automatically.
 
-## 🚀 Deployment
+## Current limitations
 
-### Deploy to Vercel
-```bash
-vercel deploy
-```
-
-Add your environment variables in Vercel Settings and deploy.
-
-## 📖 Documentation
-
-- [Next.js Documentation](https://nextjs.org/docs)
-- [TMDB API Documentation](https://developer.themoviedb.org/docs)
-- [Upstash Documentation](https://upstash.com/docs)
-- [Tailwind CSS Documentation](https://tailwindcss.com/docs)
-
-## 📄 License
-
-Open source project.
+- The home page's **Global Rating** card currently displays a static fallback
+  value; it is not calculated from MovieDay users' ratings.
+- Password-reset server actions exist, but there is no reset-password page in
+  the app yet.
